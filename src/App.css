@@ -347,3 +347,7 @@
   color: var(--hint);
   font: 13px / 1.55 Arial, sans-serif;
 }
+
+:fullscreen #hint {
+  display: none;
+}

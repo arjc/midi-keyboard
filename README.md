@@ -16,6 +16,7 @@ Playable browser instrument inspired by AKAI MPK mini MK3. Compact music-control
 - Arpeggiator: repeats held notes to adjustable tempo.
 - Display: feedback for notes, tempo, selected sounds, knob values.
 - Responsive layout: fits different screen widths.
+- On mobile, the instrument rotates in portrait mode and enters fullscreen on the first touch. Landscape orientation is enabled where supported.
 
 [ARP]
 

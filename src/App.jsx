@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import Instrument from './components/Instrument.jsx'
+import cowbellUrl from './assets/FL 808 Cowbell.wav'
 import './App.css'
 
 function App() {
@@ -11,6 +12,7 @@ function App() {
     let active = true
     let animationFrame
     let scale = 1
+    let fullscreenRequested = false
     const timeouts = new Set()
     const intervals = new Set()
 
@@ -43,15 +45,45 @@ function App() {
       cleanups.push(() => target.removeEventListener(event, handler, options))
     }
     const resize = () => {
-      scale = Math.min(1.6, (innerWidth - 24) / 870)
-      wrap.style.transform = `scale(${scale})`
-      wrap.style.transformOrigin = '0 0'
-      stage.style.width = `${870 * scale}px`
-      stage.style.height = `${494 * scale}px`
-      document.getElementById('hint').style.top = `calc(50% + ${247 * scale + 18}px)`
+      const rotated = matchMedia('(pointer: coarse) and (orientation: portrait)').matches
+      const width = rotated ? 494 : 870
+      const height = rotated ? 870 : 494
+      scale = Math.min(1.6, (innerWidth - 24) / width, (innerHeight - 24) / height)
+      wrap.style.left = '50%'
+      wrap.style.top = '50%'
+      wrap.style.transform = rotated
+        ? `translate(-50%, -50%) rotate(90deg) scale(${scale})`
+        : `translate(-50%, -50%) scale(${scale})`
+      wrap.style.transformOrigin = 'center'
+      stage.style.width = `${width * scale}px`
+      stage.style.height = `${height * scale}px`
+      document.getElementById('hint').style.top = `calc(50% + ${height * scale / 2 + 18}px)`
     }
     listen(window, 'resize', resize)
+    if (screen.orientation) listen(screen.orientation, 'change', resize)
     resize()
+
+    const requestMobileFullscreen = () => {
+      if (!matchMedia('(pointer: coarse)').matches || document.fullscreenElement || fullscreenRequested) return
+      const requestFullscreen = document.documentElement.requestFullscreen
+      if (!requestFullscreen) return
+      fullscreenRequested = true
+      requestFullscreen.call(document.documentElement).then(() => {
+        const orientation = screen.orientation
+        if (orientation?.lock) {
+          orientation.lock('landscape').catch((error) => {
+            console.warn('Unable to lock screen orientation:', error)
+          })
+        }
+      }).catch((error) => {
+        fullscreenRequested = false
+        console.warn('Unable to enter fullscreen:', error)
+      })
+    }
+    listen(document, 'fullscreenchange', () => {
+      fullscreenRequested = Boolean(document.fullscreenElement)
+      resize()
+    })
 
     const leds = []
     const initializeLed = (element) => {
@@ -94,6 +126,8 @@ function App() {
     let delaySend
     let delay
     let noiseBuffer
+    let cowbellBufferPromise
+    let cowbellLoadErrorReported = false
     const liveNotes = []
     const initAudio = () => {
       if (audio) return
@@ -130,6 +164,12 @@ function App() {
       noiseBuffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
       const noise = noiseBuffer.getChannelData(0)
       for (let i = 0; i < noise.length; i += 1) noise[i] = Math.random() * 2 - 1
+      cowbellBufferPromise = fetch(cowbellUrl)
+        .then((response) => {
+          if (!response.ok) throw new Error(`Cowbell sample request failed: ${response.status}`)
+          return response.arrayBuffer()
+        })
+        .then((buffer) => audio.decodeAudioData(buffer))
       applyKnobs()
     }
     const applyKnobs = () => {
@@ -222,11 +262,12 @@ function App() {
         source.start(time)
         source.stop(time + duration + 0.05)
       }
-      const noise = (type, frequency, q, duration, peak, offset = 0) => {
+      const noise = (type, frequency, q, duration, peak, offset = 0, loop = false) => {
         const source = audio.createBufferSource()
         const filter = audio.createBiquadFilter()
         const gain = audio.createGain()
         source.buffer = noiseBuffer
+        source.loop = loop
         filter.type = type
         filter.frequency.value = frequency
         filter.Q.value = q
@@ -238,6 +279,23 @@ function App() {
         source.start(time + offset)
         source.stop(time + offset + duration + 0.05)
       }
+      const playCowbell = () => {
+        cowbellBufferPromise.then((buffer) => {
+          if (!active) return
+          const source = audio.createBufferSource()
+          const gain = audio.createGain()
+          source.buffer = buffer
+          gain.gain.value = level * 0.8
+          source.connect(gain)
+          gain.connect(bus)
+          source.start()
+        }).catch((error) => {
+          if (!cowbellLoadErrorReported) {
+            cowbellLoadErrorReported = true
+            console.error('Unable to load FL 808 Cowbell sample:', error)
+          }
+        })
+      }
       switch (index) {
         case 0: oscillator('sine', 160 * bankScale, 42 * bankScale, 0.5 * durationScale, 1.1); break
         case 1: noise('highpass', 1200 * bankScale, 0.7, 0.2 * durationScale, 0.7); oscillator('triangle', 200 * bankScale, 120, 0.12, 0.6); break
@@ -248,8 +306,13 @@ function App() {
           noise('bandpass', 1500 * bankScale, 1.2, 0.18 * durationScale, 0.8, 0.036)
           break
         case 5: oscillator('sine', 240 * bankScale, 100 * bankScale, 0.35 * durationScale, 0.9); break
-        case 6: oscillator('square', 1700 * bankScale, 0, 0.03, 0.4); noise('highpass', 3000, 1, 0.03, 0.5); break
-        case 7: oscillator('square', 560 * bankScale, 0, 0.3 * durationScale, 0.3); oscillator('square', 845 * bankScale, 0, 0.3 * durationScale, 0.3); break
+        case 6: playCowbell(); break
+        case 7:
+          noise('highpass', 6500 * bankScale, 0.7, 2.6 * durationScale, 0.55, 0, true)
+          noise('bandpass', 4800 * bankScale, 8, 2.3 * durationScale, 0.16, 0, true)
+          noise('bandpass', 7300 * bankScale, 12, 2.6 * durationScale, 0.12, 0, true)
+          noise('bandpass', 9200 * bankScale, 10, 2.1 * durationScale, 0.1, 0, true)
+          break
         default: break
       }
     }
@@ -376,6 +439,7 @@ function App() {
       return Math.round(Math.min(127, Math.max(30, 35 + ((y - rect.top) / rect.height) * 100)))
     }
     listen(document, 'pointerdown', (event) => {
+      requestMobileFullscreen()
       initAudio()
       audio.resume()
       const key = keyAt(event.clientX, event.clientY)
@@ -712,8 +776,8 @@ function App() {
         <p className='text-xl'>
         Tap the keys and pads. Drag the the knobs and joystick. Laptop keyboard: A-L Natural, Q-P Accedentals, 1-8 pad, Z & X octave shift. Hold ARP ON/OFF to latch arpeggiator.
         </p>
-      <p className="text-xl text-center ">
-        Open source under MIT; Designed by <a href="https://www.github.com/arjc"><u>Arjun</u></a>
+      <p className="text-lg text-center font-sans">
+        Open source under MIT; Inspied by AKAI MPK. A design by <a href="https://www.github.com/arjc"><u>Arjun</u></a>
       </p>
       </p>
 
