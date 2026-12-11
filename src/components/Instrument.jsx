@@ -21,8 +21,8 @@ const BUTTONS = [
 
   { id: 'rep', label: 'REP', x: 680 + fuckingOffset, y: 40, width: 32, height: 20 },
   { id: 'full', label: 'FULL', x: 716 + fuckingOffset + fuckingGap * 1, y: 40, width: 32, height: 20 },
-  { id: 'l16', label: 'l16', x: 752 + fuckingOffset + fuckingGap * 2, y: 40, width: 32, height: 20 },
-  { id: 'bank', label: 'BANK A/B', x: 788 + fuckingOffset + fuckingGap * 3, y: 40, width: 32, height: 20 },
+  { id: 'l16', label: 'LOCK', x: 752 + fuckingOffset + fuckingGap * 2, y: 40, width: 32, height: 20 },
+  { id: 'bank', label: 'BANK', x: 788 + fuckingOffset + fuckingGap * 3, y: 40, width: 32, height: 20 },
 ]
 
 const PADS = Array.from({ length: 8 }, (_, index) => ({

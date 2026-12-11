@@ -692,7 +692,7 @@ function App() {
       })
       drawScreen(time)
     }
-    showScreen('AKAI PRO', 'MPK mini mk3')
+    showScreen('JAKAI PRO', 'MPK mini mk3')
     animationFrame = requestAnimationFrame(animationLoop)
 
     return () => {
@@ -708,9 +708,15 @@ function App() {
   return (
     <main className="relative min-h-screen">
       <Instrument />
-      <p id="hint" className="max-w-[640px] px-[14px] text-center">
-        Click or tap the keys and pads. Drag the knobs up and down, and drag the red joystick: left and right bends pitch, up adds vibrato and down sweeps the filter. Computer keys: A to L row plays notes, 1 to 8 hit pads, Z and X shift the octave. Hold ARP ON/OFF to latch the arpeggiator.
+      <p id="hint" className="text-center font-mono!">
+        <p className='text-xl'>
+        Tap the keys and pads. Drag the the knobs and joystick. Laptop keyboard: A-L Natural, Q-P Accedentals, 1-8 pad, Z & X octave shift. Hold ARP ON/OFF to latch arpeggiator.
+        </p>
+      <p className="text-xl text-center ">
+        Open source under MIT; Designed by <a href="https://www.github.com/arjc"><u>Arjun</u></a>
       </p>
+      </p>
+
     </main>
   )
 }
