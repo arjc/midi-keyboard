@@ -772,6 +772,14 @@ function App() {
   return (
     <main className="relative min-h-screen">
       <Instrument />
+      <a
+        className="watermark"
+        href="https://github.com/arjc"
+        target="_blank"
+        rel="noreferrer"
+      >
+        arjun liji 2026
+      </a>
       <p id="hint" className="text-center font-mono!">
         <p className='text-xl'>
         Tap the keys and pads. Drag the the knobs and joystick. Laptop keyboard: A-L Natural, Q-P Accedentals, 1-8 pad, Z & X octave shift. Hold ARP ON/OFF to latch arpeggiator.
